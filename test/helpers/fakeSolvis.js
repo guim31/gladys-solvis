@@ -44,7 +44,8 @@ export function patchFrame(hex, raw) {
   return out;
 }
 
-export async function startFakeSolvis() {
+/** @param {{ listen?: string }} [options] listen address (127.0.0.1; 0.0.0.0 for the Docker check) */
+export async function startFakeSolvis({ listen = '127.0.0.1' } = {}) {
   const state = {
     mode: 'ok',
     password: PASSWORD,
@@ -108,7 +109,7 @@ export async function startFakeSolvis() {
     res.end(`<xml>\n<data>\n${hex}\n</data>\n</xml>`);
   });
 
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => server.listen(listen === '127.0.0.1' ? 0 : 8080, listen, resolve));
   return {
     host: '127.0.0.1',
     port: server.address().port,
