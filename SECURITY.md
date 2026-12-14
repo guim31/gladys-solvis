@@ -30,6 +30,13 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration stores nothing under `/data`. The user name and password of
+the regulation are kept by Gladys in the integration configuration, sent only
+to the regulation's address, in an HTTP Digest answer (the password itself
+never travels, except when the device asks for Basic authentication), and
+never logged. Network: plain HTTP to the regulation on the local network
+(the device has no HTTPS), nothing else, no cloud.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
 and the third-party services and devices the integration talks to.

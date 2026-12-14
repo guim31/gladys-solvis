@@ -32,15 +32,19 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        every handler: discovery, actions, scene action, widget, lifecycle
+src/regulation.js                 discovery, reading cycle, scene triggers, actions (read-only)
+src/poller.js                     the container's own refresh timer (should_poll: false)
+src/channels.js                   the measurements of the frame: code, kind, names in 4 languages
+src/devices.js                    regulation -> Gladys device, features, states (pure)
+src/widgets.js                    "Solvis regulation" widget content (pure)
+src/solvis/client.js              HTTP GET with Digest (or Basic) authentication
+src/solvis/frame.js               parser of the sc2_val.xml frame, positions documented
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/i18n.js                       messages, widget texts, templates (en, fr, de, es)
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, SDK fake Gladys + fake SolvisRemote (real Digest)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +263,23 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Solvis (SolvisControl 2) : ce qu'il faut savoir
+
+- Source : `GET /sc2_val.xml` (paramètre `dummy` aléatoire, comme la page de la régulation) derrière une
+  authentification **HTTP Digest** (MD5, qop `auth`). Node n'a pas de client Digest : `src/solvis/client.js` en a un
+  petit, vérifié sur l'exemple de la RFC 2617. Le faux serveur de test vérifie vraiment la réponse Digest.
+- La trame est une chaîne hexadécimale **little-endian**. Les positions (en caractères depuis le début, en-tête
+  compris) sont recoupées entre SolvisSmartHomeServer (`control.xml`), sc2xmlreader et SolvisRemoteFetcher : voir
+  l'en-tête de `src/solvis/frame.js`. Z1…Z4 (compteurs brûleur) et l'unité de S18 (dixièmes de l/min) ne viennent que
+  de sc2xmlreader et SolvisRemoteFetcher ; SolvisSmartHomeServer donne S18 en l/h. À confirmer avec un utilisateur.
+- Une sonde non câblée lit **2500 (250,0 °C)** ; une sonde d'ambiance absente lit **0** : les deux sont « non
+  branchées », jamais publiées. Une sonde cochée non branchée est écartée à la découverte, sauf si la fonctionnalité
+  existe déjà sur l'appareil dans Gladys (on ne retire jamais une fonctionnalité créée).
+- Le rôle d'une borne (A6, A13, A14, S15, S16…) dépend de la configuration de l'installation : les noms gardent le
+  code en tête. S7 (pression solaire ou température selon l'installation) n'est pas proposée. Les clés de
+  fonctionnalité sont les codes : figées.
+- Les débits passent en `water-valve/flow` en m³/h, seule unité de débit du cœur. Les sorties sont des
+  `input/binary` (A1/A2 portent une vitesse en % : > 0 = en marche).
+- Lecture seule en v1 : SolvisSmartHomeServer écrit en simulant des appuis sur l'écran tactile (captures d'écran
+  analysées), trop fragile pour un conteneur de 256 Mo.
