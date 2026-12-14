@@ -128,5 +128,7 @@ Solo aparecen las medidas importadas. Un ajuste oculta la lista de estado.
   con solar y estación de agua caliente.
 - La estructura de la trama procede de tres proyectos comunitarios (citados en el README); los contadores del quemador
   (Z1 a Z4) y la unidad del caudal de agua caliente (S18) solo los describen algunos de ellos.
+- En una instalación sin solar ni estación de agua caliente, desmarque S17, S18, A1, SE y SL:
+  quedarían en 0.
 - HTTP simple en la red local: la regulación no tiene HTTPS.
 - Desarrollada sin el equipo: probada con una trama real y un servidor de prueba, no con una regulación.

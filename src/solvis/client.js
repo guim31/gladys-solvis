@@ -115,9 +115,13 @@ function get({ host, port, path, headers = {}, timeoutMs }) {
         response.on('error', (err) => reject(networkError(err)));
       },
     );
-    request.on('timeout', () => {
+    const tooLong = () =>
       request.destroy(new SolvisError(ERROR_KIND.UNREACHABLE, `no answer within ${timeoutMs} ms`));
-    });
+    // `timeout` only watches an idle socket: the overall timer also stops a
+    // device that trickles its answer.
+    const timer = setTimeout(tooLong, timeoutMs);
+    request.on('timeout', tooLong);
+    request.on('close', () => clearTimeout(timer));
     request.on('error', (err) => reject(networkError(err)));
   });
 }
@@ -142,7 +146,16 @@ export function createClient({ getConfig, timeoutMs = DEFAULT_TIMEOUT_MS }) {
     if (first.status !== 401) {
       return first;
     }
-    const challenge = parseChallenge(first.headers['www-authenticate']);
+    // Several challenges may come in one header: Digest is preferred.
+    const header = String(first.headers['www-authenticate'] ?? '');
+    const digestAt = header.search(/digest\s/i);
+    const challenge = parseChallenge(digestAt >= 0 ? header.slice(digestAt) : header);
+    if (
+      challenge.scheme === 'digest' &&
+      !/^(md5|md5-sess)$/i.test(challenge.params.algorithm ?? 'MD5')
+    ) {
+      throw new SolvisError(ERROR_KIND.PROTOCOL, `unsupported Digest algorithm`);
+    }
     let authorization;
     if (challenge.scheme === 'digest') {
       authorization = digestAuthorization(challenge, {

@@ -130,5 +130,7 @@ importées apparaissent. Un réglage masque la liste d'état.
   avec solaire et station d'eau chaude.
 - La structure de la trame vient de trois projets communautaires (cités dans le README) ; les compteurs du brûleur (Z1
   à Z4) et l'unité du débit d'eau chaude (S18) ne sont décrits que par certains d'entre eux.
+- Sur une installation sans solaire ni station d'eau chaude, décochez S17, S18, A1, SE et SL : ils
+  resteraient à 0.
 - HTTP simple sur le réseau local : la régulation n'a pas de HTTPS.
 - Développée sans le matériel : testée sur une vraie trame et un serveur de test, pas sur une régulation.

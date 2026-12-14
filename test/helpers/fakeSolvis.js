@@ -51,6 +51,8 @@ export async function startFakeSolvis({ listen = '127.0.0.1' } = {}) {
     password: PASSWORD,
     /** Raw values replacing the real frame's ones. */
     raw: {},
+    /** Digest algorithm announced in the challenge. */
+    algorithm: 'MD5',
     requests: 0,
     authorized: 0,
   };
@@ -74,7 +76,7 @@ export async function startFakeSolvis({ listen = '127.0.0.1' } = {}) {
       const nonce = randomBytes(8).toString('hex');
       nonces.add(nonce);
       res.writeHead(401, {
-        'WWW-Authenticate': `Digest realm="${REALM}", nonce="${nonce}", qop="auth", algorithm=MD5`,
+        'WWW-Authenticate': `Digest realm="${REALM}", nonce="${nonce}", qop="auth", algorithm=${state.algorithm}`,
       });
       res.end('401 Unauthorized');
     };

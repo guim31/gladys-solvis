@@ -121,5 +121,7 @@ the status list.
   with solar and fresh-water station.
 - The frame layout comes from three community projects (credited in the README); the burner counters (Z1 to Z4) and
   the unit of the hot water flow (S18) are only described by some of them.
+- On a system without solar or fresh-water station, untick S17, S18, A1, SE and SL: they would
+  stay at 0.
 - Plain HTTP on the local network: the regulation has no HTTPS.
 - Developed without the hardware: tested against a real frame and a test server, not against a regulation.

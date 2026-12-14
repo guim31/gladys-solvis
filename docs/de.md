@@ -128,5 +128,7 @@ Eine Einstellung blendet die Statusliste aus.
   Solar und Frischwasserstation.
 - Der Aufbau des Telegramms stammt aus drei Community-Projekten (im README genannt); die Brennerzähler (Z1 bis Z4) und
   die Einheit des Warmwasserdurchflusses (S18) beschreiben nur einige von ihnen.
+- Bei einer Anlage ohne Solar oder Frischwasserstation entferne die Haken bei S17, S18, A1, SE und
+  SL: sie blieben auf 0.
 - Einfaches HTTP im lokalen Netzwerk: die Regelung hat kein HTTPS.
 - Ohne die Hardware entwickelt: mit einem echten Telegramm und einem Testserver getestet, nicht an einer Regelung.

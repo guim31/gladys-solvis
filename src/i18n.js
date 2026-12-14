@@ -54,10 +54,10 @@ export const MESSAGES = {
     es: 'Medida desconocida: elija una de la lista.',
   },
   notConnected: {
-    en: 'This sensor is not connected to the regulation (it reads 250 °C).',
-    fr: 'Cette sonde n’est pas branchée sur la régulation (elle lit 250 °C).',
-    de: 'Dieser Fühler ist nicht an der Regelung angeschlossen (er zeigt 250 °C).',
-    es: 'Esta sonda no está conectada a la regulación (marca 250 °C).',
+    en: 'This sensor is not connected to the regulation (250 °C, or 0 °C for a room sensor).',
+    fr: 'Cette sonde n’est pas branchée sur la régulation (250 °C, ou 0 °C pour une sonde d’ambiance).',
+    de: 'Dieser Fühler ist nicht an der Regelung angeschlossen (250 °C, bei einem Raumfühler 0 °C).',
+    es: 'Esta sonda no está conectada a la regulación (250 °C, o 0 °C para una sonda de ambiente).',
   },
   pickDevice: {
     en: 'Choose the Solvis regulation in the widget settings.',

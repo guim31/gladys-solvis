@@ -100,3 +100,9 @@ test('no error message ever holds the password', async (t) => {
     assert.doesNotMatch(err.message, /S3cret/);
   }
 });
+
+test('a Digest algorithm other than MD5 is a protocol error, not a wrong password', async (t) => {
+  const { server, client } = await setup(t);
+  server.state.algorithm = 'SHA-256';
+  await rejectsWith(client.read(), ERROR_KIND.PROTOCOL);
+});

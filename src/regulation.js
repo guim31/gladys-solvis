@@ -101,12 +101,31 @@ export function createRegulation({ gladys, client, getConfig, now = () => Date.n
 
   /** One frame at a time: a second caller shares the reading in progress. */
   function readFrame() {
-    if (!reading) {
-      reading = client.read().finally(() => {
-        reading = null;
+    // A reading started with an older configuration (address, password) is
+    // never shared with a newer one.
+    if (!reading || reading.gen !== generation) {
+      const run = client.read().finally(() => {
+        if (reading === run) {
+          reading = null;
+        }
       });
+      run.gen = generation;
+      reading = run;
     }
     return reading;
+  }
+
+  /** What the widget's status list shows: a change asks Gladys to redraw it. */
+  let widgetKey = null;
+  function refreshWidgetOnChange() {
+    const key = JSON.stringify([
+      !lost && failures === 0,
+      ...['A12', 'A1', 'SL', 'Z1'].map((code) => (values ? channelValue(values, code) : null)),
+    ]);
+    if (widgetKey !== null && key !== widgetKey) {
+      gladys.requestWidgetRefresh?.(WIDGET_KEY);
+    }
+    widgetKey = key;
   }
 
   /** Connection status in the Configuration screen, sent on change only. */
@@ -217,7 +236,7 @@ export function createRegulation({ gladys, client, getConfig, now = () => Date.n
       const reads = frame.temperatures[code] !== null;
       if (!reads && !faulty.has(code)) {
         faulty.add(code);
-        logger.warn(`Sensor ${code} reads "not connected" (250 °C): wire or sensor broken?`);
+        logger.warn(`Sensor ${code} reads "not connected": wire or sensor broken?`);
         await fire(TRIGGERS.SENSOR_FAULT, { sensor: code });
       } else if (reads && faulty.delete(code)) {
         logger.info(`Sensor ${code} reads again`);
@@ -274,6 +293,7 @@ export function createRegulation({ gladys, client, getConfig, now = () => Date.n
   }
 
   async function runRefresh() {
+    const gen = generation;
     if (!discovered) {
       return regulation.discover();
     }
@@ -288,8 +308,15 @@ export function createRegulation({ gladys, client, getConfig, now = () => Date.n
       if (!(err instanceof SolvisError)) {
         throw err;
       }
+      if (gen !== generation) {
+        return false; // the configuration changed meanwhile: its discovery decides
+      }
       lastRefreshAt = now();
       await failed(err, 'Reading failed');
+      refreshWidgetOnChange();
+      return false;
+    }
+    if (gen !== generation) {
       return false;
     }
     lastRefreshAt = now();
@@ -306,6 +333,7 @@ export function createRegulation({ gladys, client, getConfig, now = () => Date.n
     }
     await checkSensors(frame);
     await publishStates();
+    refreshWidgetOnChange();
     logger.debug(`Reading done: ${codes.length} channel(s)`);
     return true;
   }
@@ -365,6 +393,12 @@ export function createRegulation({ gladys, client, getConfig, now = () => Date.n
       lost = null;
       transport = null;
       faulty.clear();
+      // Nothing of the old regulation is shown while the new one is read.
+      values = null;
+      readingAt = null;
+      info = null;
+      codes = [];
+      widgetKey = null;
     },
 
     /**

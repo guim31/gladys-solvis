@@ -229,3 +229,35 @@ test('configuration: pasted addresses, channels, bounds', () => {
   assert.equal(normalizeConfig({ host: 'h:8080', port: 81 }).port, 81);
   assert.deepEqual(normalizeConfig({}).channels, DEFAULT_CHANNELS);
 });
+
+test('a configuration changed during a reading: the old reading is never applied', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.close());
+  await addRegulation(world);
+  world.solvis.mode = 'hang';
+  world.clock.advance(60_000);
+  const stale = world.app.poller.tick();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  world.solvis.mode = 'ok';
+  await world.fake.configUpdated({ ...world.config, channels: ['S1'] });
+  await stale;
+  assert.equal(world.fake.connectionStatus.connected, true);
+  assert.deepEqual(codesOf(world), ['S1']);
+  assert.equal(world.fake.sceneEvents.length, 0);
+});
+
+test('the widget is redrawn when the burner starts or the link drops', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.close());
+  await addRegulation(world);
+  await cycle(world);
+  const before = world.fake.widgetRefreshes.length;
+  await cycle(world);
+  assert.equal(world.fake.widgetRefreshes.length, before, 'nothing changed');
+  world.solvis.raw.A12 = 100;
+  await cycle(world);
+  assert.equal(world.fake.widgetRefreshes.length, before + 1);
+  world.solvis.mode = 'reset';
+  await cycle(world);
+  assert.equal(world.fake.widgetRefreshes.length, before + 2);
+});
