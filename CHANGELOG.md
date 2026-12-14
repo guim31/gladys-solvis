@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
 ### Added
 
 - Solvis heating (SolvisMax, SolvisBen, SolvisControl 2 regulation) read
@@ -25,3 +27,6 @@ the notes of the version's GitHub Release.
   sensors".
 - Feature names, messages and documentation in English, French, German and
   Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-solvis/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-solvis/releases/tag/v1.0.0
