@@ -1,177 +1,1366 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Solvis",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "SolvisMax and SolvisBen heating read locally: buffer and solar temperatures, pumps, burner.",
+    "fr": "Chauffage SolvisMax et SolvisBen lu en local : ballon, solaire, pompes, brûleur.",
+    "de": "SolvisMax- und SolvisBen-Heizung lokal gelesen: Speicher, Solar, Pumpen, Brenner.",
+    "es": "Calefacción SolvisMax y SolvisBen leída en local: acumulador, solar, bombas, quemador."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-solvis:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-solvis/main/cover.png",
+  "categories": ["climate", "energy"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Your Solvis regulation",
+        "fr": "Votre régulation Solvis",
+        "de": "Deine Solvis-Regelung",
+        "es": "Su regulación Solvis"
       },
-      "links": [
+      "description": {
+        "en": "Gladys reads the measurement page (sc2_val.xml) of the SolvisControl 2 regulation, through the SolvisRemote or its web interface, on your local network, without any cloud. Read-only: nothing is changed on the heating. The documentation explains how to find the address.",
+        "fr": "Gladys lit la page de mesures (sc2_val.xml) de la régulation SolvisControl 2, via la SolvisRemote ou son interface web, sur votre réseau local, sans cloud. Lecture seule : rien n’est modifié sur le chauffage. La documentation explique comment trouver l’adresse.",
+        "de": "Gladys liest die Messwertseite (sc2_val.xml) der Regelung SolvisControl 2 über die SolvisRemote oder ihre Weboberfläche in deinem lokalen Netzwerk, ohne Cloud. Nur lesend: an der Heizung wird nichts geändert. Die Dokumentation erklärt, wie du die Adresse findest.",
+        "es": "Gladys lee la página de medidas (sc2_val.xml) de la regulación SolvisControl 2, mediante la SolvisRemote o su interfaz web, en su red local, sin nube. Solo lectura: no se modifica nada en la calefacción. La documentación explica cómo encontrar la dirección."
+      }
+    },
+    {
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Regulation address",
+        "fr": "Adresse de la régulation",
+        "de": "Adresse der Regelung",
+        "es": "Dirección de la regulación"
+      },
+      "description": {
+        "en": "IP address or host name of the SolvisRemote (the one you open in a browser).",
+        "fr": "Adresse IP ou nom de la SolvisRemote (celle que vous ouvrez dans un navigateur).",
+        "de": "IP-Adresse oder Hostname der SolvisRemote (die du im Browser öffnest).",
+        "es": "Dirección IP o nombre de la SolvisRemote (la que abre en un navegador)."
+      },
+      "placeholder": {
+        "en": "e.g. 192.0.2.40",
+        "fr": "ex. 192.168.1.40",
+        "de": "z. B. 192.168.1.40",
+        "es": "p. ej. 192.168.1.40"
+      },
+      "required": true
+    },
+    {
+      "key": "port",
+      "type": "number",
+      "label": {
+        "en": "Port",
+        "fr": "Port",
+        "de": "Port",
+        "es": "Puerto"
+      },
+      "description": {
+        "en": "HTTP port of the web interface, 80 by default.",
+        "fr": "Port HTTP de l’interface web, 80 par défaut.",
+        "de": "HTTP-Port der Weboberfläche, Standard 80.",
+        "es": "Puerto HTTP de la interfaz web, 80 por defecto."
+      },
+      "required": false,
+      "default": 80,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "User name",
+        "fr": "Nom d’utilisateur",
+        "de": "Benutzername",
+        "es": "Nombre de usuario"
+      },
+      "description": {
+        "en": "The login of the web interface, \"solvis\" out of the factory.",
+        "fr": "L’identifiant de l’interface web, « solvis » en sortie d’usine.",
+        "de": "Der Login der Weboberfläche, ab Werk „solvis“.",
+        "es": "El usuario de la interfaz web, «solvis» de fábrica."
+      },
+      "required": false,
+      "default": "solvis"
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "description": {
+        "en": "The password of the web interface (\"solvis\" out of the factory, change it).",
+        "fr": "Le mot de passe de l’interface web (« solvis » en sortie d’usine, changez-le).",
+        "de": "Das Passwort der Weboberfläche (ab Werk „solvis“, ändere es).",
+        "es": "La contraseña de la interfaz web («solvis» de fábrica, cámbiela)."
+      },
+      "required": true
+    },
+    {
+      "key": "poll_interval",
+      "type": "number",
+      "label": {
+        "en": "Refresh interval (minutes)",
+        "fr": "Intervalle de rafraîchissement (minutes)",
+        "de": "Aktualisierungsintervall (Minuten)",
+        "es": "Intervalo de actualización (minutos)"
+      },
+      "description": {
+        "en": "How often the regulation is read.",
+        "fr": "Fréquence de lecture de la régulation.",
+        "de": "Wie oft die Regelung gelesen wird.",
+        "es": "Frecuencia de lectura de la regulación."
+      },
+      "required": false,
+      "default": 1,
+      "min": 1,
+      "max": 60
+    },
+    {
+      "key": "channels",
+      "type": "multi_select",
+      "label": {
+        "en": "Measurements to import",
+        "fr": "Mesures à importer",
+        "de": "Zu importierende Messwerte",
+        "es": "Medidas a importar"
+      },
+      "description": {
+        "en": "Codes of the regulation terminals. A ticked sensor that is not connected (250 °C) is left out.",
+        "fr": "Codes des bornes de la régulation. Une sonde cochée mais non branchée (250 °C) est ignorée.",
+        "de": "Codes der Klemmen der Regelung. Ein angehakter, nicht angeschlossener Fühler (250 °C) entfällt.",
+        "es": "Códigos de los bornes de la regulación. Una sonda marcada pero no conectada (250 °C) se omite."
+      },
+      "required": false,
+      "default": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S8",
+        "S9",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "S14",
+        "RF1",
+        "RF2",
+        "RF3",
+        "S17",
+        "S18",
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A12",
+        "Z1",
+        "Z2",
+        "SE",
+        "SL"
+      ],
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "S1",
+          "label": {
+            "en": "S1 Buffer top",
+            "fr": "S1 Ballon haut",
+            "de": "S1 Speicher oben",
+            "es": "S1 Acumulador arriba"
+          }
+        },
+        {
+          "value": "S2",
+          "label": {
+            "en": "S2 Hot water",
+            "fr": "S2 Eau chaude",
+            "de": "S2 Warmwasser",
+            "es": "S2 Agua caliente"
+          }
+        },
+        {
+          "value": "S3",
+          "label": {
+            "en": "S3 Buffer reference",
+            "fr": "S3 Ballon référence",
+            "de": "S3 Speicherreferenz",
+            "es": "S3 Acumulador referencia"
+          }
+        },
+        {
+          "value": "S4",
+          "label": {
+            "en": "S4 Heating buffer top",
+            "fr": "S4 Ballon chauffage haut",
+            "de": "S4 Heizungspuffer oben",
+            "es": "S4 Acumulador calefacción arriba"
+          }
+        },
+        {
+          "value": "S5",
+          "label": {
+            "en": "S5 Solar flow",
+            "fr": "S5 Départ solaire",
+            "de": "S5 Solarvorlauf",
+            "es": "S5 Impulsión solar"
+          }
+        },
+        {
+          "value": "S6",
+          "label": {
+            "en": "S6 Solar return",
+            "fr": "S6 Retour solaire",
+            "de": "S6 Solarrücklauf",
+            "es": "S6 Retorno solar"
+          }
+        },
+        {
+          "value": "S8",
+          "label": {
+            "en": "S8 Collector",
+            "fr": "S8 Capteur solaire",
+            "de": "S8 Kollektor",
+            "es": "S8 Colector solar"
+          }
+        },
+        {
+          "value": "S9",
+          "label": {
+            "en": "S9 Heating buffer bottom",
+            "fr": "S9 Ballon chauffage bas",
+            "de": "S9 Heizungspuffer unten",
+            "es": "S9 Acumulador calefacción abajo"
+          }
+        },
+        {
+          "value": "S10",
+          "label": {
+            "en": "S10 Outdoor",
+            "fr": "S10 Extérieur",
+            "de": "S10 Außen",
+            "es": "S10 Exterior"
+          }
+        },
+        {
+          "value": "S11",
+          "label": {
+            "en": "S11 Circulation",
+            "fr": "S11 Bouclage",
+            "de": "S11 Zirkulation",
+            "es": "S11 Recirculación"
+          }
+        },
+        {
+          "value": "S12",
+          "label": {
+            "en": "S12 Flow circuit 1",
+            "fr": "S12 Départ circuit 1",
+            "de": "S12 Vorlauf Heizkreis 1",
+            "es": "S12 Impulsión circuito 1"
+          }
+        },
+        {
+          "value": "S13",
+          "label": {
+            "en": "S13 Flow circuit 2",
+            "fr": "S13 Départ circuit 2",
+            "de": "S13 Vorlauf Heizkreis 2",
+            "es": "S13 Impulsión circuito 2"
+          }
+        },
+        {
+          "value": "S14",
+          "label": {
+            "en": "S14 Boiler",
+            "fr": "S14 Chaudière",
+            "de": "S14 Kessel",
+            "es": "S14 Caldera"
+          }
+        },
+        {
+          "value": "S15",
+          "label": {
+            "en": "S15 Sensor",
+            "fr": "S15 Sonde",
+            "de": "S15 Fühler",
+            "es": "S15 Sonda"
+          }
+        },
+        {
+          "value": "S16",
+          "label": {
+            "en": "S16 Sensor",
+            "fr": "S16 Sonde",
+            "de": "S16 Fühler",
+            "es": "S16 Sonda"
+          }
+        },
+        {
+          "value": "RF1",
+          "label": {
+            "en": "RF1 Room circuit 1",
+            "fr": "RF1 Ambiance circuit 1",
+            "de": "RF1 Raum Heizkreis 1",
+            "es": "RF1 Ambiente circuito 1"
+          }
+        },
+        {
+          "value": "RF2",
+          "label": {
+            "en": "RF2 Room circuit 2",
+            "fr": "RF2 Ambiance circuit 2",
+            "de": "RF2 Raum Heizkreis 2",
+            "es": "RF2 Ambiente circuito 2"
+          }
+        },
+        {
+          "value": "RF3",
+          "label": {
+            "en": "RF3 Room circuit 3",
+            "fr": "RF3 Ambiance circuit 3",
+            "de": "RF3 Raum Heizkreis 3",
+            "es": "RF3 Ambiente circuito 3"
+          }
+        },
+        {
+          "value": "S17",
+          "label": {
+            "en": "S17 Solar flow rate",
+            "fr": "S17 Débit solaire",
+            "de": "S17 Durchfluss Solar",
+            "es": "S17 Caudal solar"
+          }
+        },
+        {
+          "value": "S18",
+          "label": {
+            "en": "S18 Hot water flow rate",
+            "fr": "S18 Débit eau chaude",
+            "de": "S18 Durchfluss Warmwasser",
+            "es": "S18 Caudal agua caliente"
+          }
+        },
+        {
+          "value": "A1",
+          "label": {
+            "en": "A1 Solar pump",
+            "fr": "A1 Pompe solaire",
+            "de": "A1 Solarpumpe",
+            "es": "A1 Bomba solar"
+          }
+        },
+        {
+          "value": "A2",
+          "label": {
+            "en": "A2 Hot water pump",
+            "fr": "A2 Pompe eau chaude",
+            "de": "A2 Warmwasserpumpe",
+            "es": "A2 Bomba agua caliente"
+          }
+        },
+        {
+          "value": "A3",
+          "label": {
+            "en": "A3 Pump circuit 1",
+            "fr": "A3 Pompe circuit 1",
+            "de": "A3 Pumpe Heizkreis 1",
+            "es": "A3 Bomba circuito 1"
+          }
+        },
+        {
+          "value": "A4",
+          "label": {
+            "en": "A4 Pump circuit 2",
+            "fr": "A4 Pompe circuit 2",
+            "de": "A4 Pumpe Heizkreis 2",
+            "es": "A4 Bomba circuito 2"
+          }
+        },
+        {
+          "value": "A5",
+          "label": {
+            "en": "A5 Circulation pump",
+            "fr": "A5 Pompe de bouclage",
+            "de": "A5 Zirkulationspumpe",
+            "es": "A5 Bomba recirculación"
+          }
+        },
+        {
+          "value": "A6",
+          "label": {
+            "en": "A6 Output",
+            "fr": "A6 Sortie",
+            "de": "A6 Ausgang",
+            "es": "A6 Salida"
+          }
+        },
+        {
+          "value": "A7",
+          "label": {
+            "en": "A7 Output",
+            "fr": "A7 Sortie",
+            "de": "A7 Ausgang",
+            "es": "A7 Salida"
+          }
+        },
+        {
+          "value": "A8",
+          "label": {
+            "en": "A8 Mixer 1 opening",
+            "fr": "A8 Vanne 1 ouverture",
+            "de": "A8 Mischer 1 auf",
+            "es": "A8 Mezcladora 1 abriendo"
+          }
+        },
+        {
+          "value": "A9",
+          "label": {
+            "en": "A9 Mixer 1 closing",
+            "fr": "A9 Vanne 1 fermeture",
+            "de": "A9 Mischer 1 zu",
+            "es": "A9 Mezcladora 1 cerrando"
+          }
+        },
+        {
+          "value": "A10",
+          "label": {
+            "en": "A10 Mixer 2 opening",
+            "fr": "A10 Vanne 2 ouverture",
+            "de": "A10 Mischer 2 auf",
+            "es": "A10 Mezcladora 2 abriendo"
+          }
+        },
+        {
+          "value": "A11",
+          "label": {
+            "en": "A11 Mixer 2 closing",
+            "fr": "A11 Vanne 2 fermeture",
+            "de": "A11 Mischer 2 zu",
+            "es": "A11 Mezcladora 2 cerrando"
+          }
+        },
+        {
+          "value": "A12",
+          "label": {
+            "en": "A12 Burner",
+            "fr": "A12 Brûleur",
+            "de": "A12 Brenner",
+            "es": "A12 Quemador"
+          }
+        },
+        {
+          "value": "A13",
+          "label": {
+            "en": "A13 Output",
+            "fr": "A13 Sortie",
+            "de": "A13 Ausgang",
+            "es": "A13 Salida"
+          }
+        },
+        {
+          "value": "A14",
+          "label": {
+            "en": "A14 Output",
+            "fr": "A14 Sortie",
+            "de": "A14 Ausgang",
+            "es": "A14 Salida"
+          }
+        },
+        {
+          "value": "Z1",
+          "label": {
+            "en": "Z1 Burner hours",
+            "fr": "Z1 Heures brûleur",
+            "de": "Z1 Brennerstunden",
+            "es": "Z1 Horas quemador"
+          }
+        },
+        {
+          "value": "Z2",
+          "label": {
+            "en": "Z2 Burner starts",
+            "fr": "Z2 Démarrages brûleur",
+            "de": "Z2 Brennerstarts",
+            "es": "Z2 Arranques quemador"
+          }
+        },
+        {
+          "value": "Z3",
+          "label": {
+            "en": "Z3 Stage 2 starts",
+            "fr": "Z3 Démarrages allure 2",
+            "de": "Z3 Starts Stufe 2",
+            "es": "Z3 Arranques etapa 2"
+          }
+        },
+        {
+          "value": "Z4",
+          "label": {
+            "en": "Z4 Solar pump hours",
+            "fr": "Z4 Heures pompe solaire",
+            "de": "Z4 Stunden Solarpumpe",
+            "es": "Z4 Horas bomba solar"
+          }
+        },
+        {
+          "value": "SE",
+          "label": {
+            "en": "SE Solar yield",
+            "fr": "SE Production solaire",
+            "de": "SE Solarertrag",
+            "es": "SE Producción solar"
+          }
+        },
+        {
+          "value": "SL",
+          "label": {
+            "en": "SL Solar power",
+            "fr": "SL Puissance solaire",
+            "de": "SL Solarleistung",
+            "es": "SL Potencia solar"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Names of the features, fixed once the device is added.",
+        "fr": "Noms des fonctionnalités, figés une fois l’appareil ajouté.",
+        "de": "Namen der Funktionen, fest, sobald das Gerät hinzugefügt ist.",
+        "es": "Nombres de las funciones, fijos una vez añadido el dispositivo."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "list_sensors",
+      "label": {
+        "en": "List the connected sensors",
+        "fr": "Lister les sondes branchées",
+        "de": "Angeschlossene Fühler auflisten",
+        "es": "Listar las sondas conectadas"
+      },
+      "timeout_seconds": 30
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "connection_lost",
+      "label": {
+        "en": "Regulation unreachable",
+        "fr": "Régulation injoignable",
+        "de": "Regelung nicht erreichbar",
+        "es": "Regulación inaccesible"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Two readings in a row failed: the SolvisRemote does not answer or refuses the login.",
+        "fr": "Deux lectures de suite ont échoué : la SolvisRemote ne répond pas ou refuse l’identifiant.",
+        "de": "Zwei Abfragen nacheinander sind fehlgeschlagen: die SolvisRemote antwortet nicht oder lehnt den Login ab.",
+        "es": "Dos lecturas seguidas fallaron: la SolvisRemote no responde o rechaza el usuario."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Regulation",
+            "fr": "Régulation",
+            "de": "Regelung",
+            "es": "Regulación"
+          }
+        }
+      ]
+    },
+    {
+      "key": "connection_restored",
+      "label": {
+        "en": "Regulation readable again",
+        "fr": "Régulation à nouveau lisible",
+        "de": "Regelung wieder lesbar",
+        "es": "Regulación legible de nuevo"
+      },
+      "description": {
+        "en": "The regulation answers again after being unreachable (outage duration in the variables).",
+        "fr": "La régulation répond de nouveau après avoir été injoignable (durée de la coupure en variable).",
+        "de": "Die Regelung antwortet wieder, nachdem sie nicht erreichbar war (Dauer des Ausfalls als Variable).",
+        "es": "La regulación responde de nuevo tras estar inaccesible (duración del corte en las variables)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Regulation",
+            "fr": "Régulation",
+            "de": "Regelung",
+            "es": "Regulación"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "down_minutes",
+          "type": "number",
+          "label": {
+            "en": "Outage (minutes)",
+            "fr": "Coupure (minutes)",
+            "de": "Ausfall (Minuten)",
+            "es": "Corte (minutos)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sensor_fault",
+      "label": {
+        "en": "Sensor fault",
+        "fr": "Sonde en défaut",
+        "de": "Fühlerfehler",
+        "es": "Sonda averiada"
+      },
+      "description": {
+        "en": "An imported temperature sensor stops reading (250 °C, \"not connected\"): broken wire or sensor.",
+        "fr": "Une sonde de température importée ne lit plus rien (250 °C, « non branchée ») : câble ou sonde coupé.",
+        "de": "Ein importierter Temperaturfühler liest nichts mehr (250 °C, „nicht angeschlossen“): Kabel oder Fühler defekt.",
+        "es": "Una sonda de temperatura importada deja de leer (250 °C, «no conectada»): cable o sonda cortados."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Regulation",
+            "fr": "Régulation",
+            "de": "Regelung",
+            "es": "Regulación"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "sensor",
+          "type": "select",
+          "label": {
+            "en": "Sensor",
+            "fr": "Sonde",
+            "de": "Fühler",
+            "es": "Sonda"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "S1",
+              "label": {
+                "en": "S1 Buffer top",
+                "fr": "S1 Ballon haut",
+                "de": "S1 Speicher oben",
+                "es": "S1 Acumulador arriba"
+              }
+            },
+            {
+              "value": "S2",
+              "label": {
+                "en": "S2 Hot water",
+                "fr": "S2 Eau chaude",
+                "de": "S2 Warmwasser",
+                "es": "S2 Agua caliente"
+              }
+            },
+            {
+              "value": "S3",
+              "label": {
+                "en": "S3 Buffer reference",
+                "fr": "S3 Ballon référence",
+                "de": "S3 Speicherreferenz",
+                "es": "S3 Acumulador referencia"
+              }
+            },
+            {
+              "value": "S4",
+              "label": {
+                "en": "S4 Heating buffer top",
+                "fr": "S4 Ballon chauffage haut",
+                "de": "S4 Heizungspuffer oben",
+                "es": "S4 Acumulador calefacción arriba"
+              }
+            },
+            {
+              "value": "S5",
+              "label": {
+                "en": "S5 Solar flow",
+                "fr": "S5 Départ solaire",
+                "de": "S5 Solarvorlauf",
+                "es": "S5 Impulsión solar"
+              }
+            },
+            {
+              "value": "S6",
+              "label": {
+                "en": "S6 Solar return",
+                "fr": "S6 Retour solaire",
+                "de": "S6 Solarrücklauf",
+                "es": "S6 Retorno solar"
+              }
+            },
+            {
+              "value": "S8",
+              "label": {
+                "en": "S8 Collector",
+                "fr": "S8 Capteur solaire",
+                "de": "S8 Kollektor",
+                "es": "S8 Colector solar"
+              }
+            },
+            {
+              "value": "S9",
+              "label": {
+                "en": "S9 Heating buffer bottom",
+                "fr": "S9 Ballon chauffage bas",
+                "de": "S9 Heizungspuffer unten",
+                "es": "S9 Acumulador calefacción abajo"
+              }
+            },
+            {
+              "value": "S10",
+              "label": {
+                "en": "S10 Outdoor",
+                "fr": "S10 Extérieur",
+                "de": "S10 Außen",
+                "es": "S10 Exterior"
+              }
+            },
+            {
+              "value": "S11",
+              "label": {
+                "en": "S11 Circulation",
+                "fr": "S11 Bouclage",
+                "de": "S11 Zirkulation",
+                "es": "S11 Recirculación"
+              }
+            },
+            {
+              "value": "S12",
+              "label": {
+                "en": "S12 Flow circuit 1",
+                "fr": "S12 Départ circuit 1",
+                "de": "S12 Vorlauf Heizkreis 1",
+                "es": "S12 Impulsión circuito 1"
+              }
+            },
+            {
+              "value": "S13",
+              "label": {
+                "en": "S13 Flow circuit 2",
+                "fr": "S13 Départ circuit 2",
+                "de": "S13 Vorlauf Heizkreis 2",
+                "es": "S13 Impulsión circuito 2"
+              }
+            },
+            {
+              "value": "S14",
+              "label": {
+                "en": "S14 Boiler",
+                "fr": "S14 Chaudière",
+                "de": "S14 Kessel",
+                "es": "S14 Caldera"
+              }
+            },
+            {
+              "value": "S15",
+              "label": {
+                "en": "S15 Sensor",
+                "fr": "S15 Sonde",
+                "de": "S15 Fühler",
+                "es": "S15 Sonda"
+              }
+            },
+            {
+              "value": "S16",
+              "label": {
+                "en": "S16 Sensor",
+                "fr": "S16 Sonde",
+                "de": "S16 Fühler",
+                "es": "S16 Sonda"
+              }
+            },
+            {
+              "value": "RF1",
+              "label": {
+                "en": "RF1 Room circuit 1",
+                "fr": "RF1 Ambiance circuit 1",
+                "de": "RF1 Raum Heizkreis 1",
+                "es": "RF1 Ambiente circuito 1"
+              }
+            },
+            {
+              "value": "RF2",
+              "label": {
+                "en": "RF2 Room circuit 2",
+                "fr": "RF2 Ambiance circuit 2",
+                "de": "RF2 Raum Heizkreis 2",
+                "es": "RF2 Ambiente circuito 2"
+              }
+            },
+            {
+              "value": "RF3",
+              "label": {
+                "en": "RF3 Room circuit 3",
+                "fr": "RF3 Ambiance circuit 3",
+                "de": "RF3 Raum Heizkreis 3",
+                "es": "RF3 Ambiente circuito 3"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "sensor",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Sensor code",
+            "fr": "Code de la sonde",
+            "de": "Code des Fühlers",
+            "es": "Código de la sonda"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_value",
+      "label": {
+        "en": "Read a Solvis measurement",
+        "fr": "Lire une mesure Solvis",
+        "de": "Solvis-Messwert lesen",
+        "es": "Leer una medida Solvis"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Reads one measurement of the regulation now, imported or not, for the next actions.",
+        "fr": "Lit maintenant une mesure de la régulation, importée ou non, pour les actions suivantes.",
+        "de": "Liest jetzt einen Messwert der Regelung, importiert oder nicht, für die nächsten Aktionen.",
+        "es": "Lee ahora una medida de la regulación, importada o no, para las acciones siguientes."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "channel",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Measurement",
+            "fr": "Mesure",
+            "de": "Messwert",
+            "es": "Medida"
+          },
+          "options": [
+            {
+              "value": "S1",
+              "label": {
+                "en": "S1 Buffer top",
+                "fr": "S1 Ballon haut",
+                "de": "S1 Speicher oben",
+                "es": "S1 Acumulador arriba"
+              }
+            },
+            {
+              "value": "S2",
+              "label": {
+                "en": "S2 Hot water",
+                "fr": "S2 Eau chaude",
+                "de": "S2 Warmwasser",
+                "es": "S2 Agua caliente"
+              }
+            },
+            {
+              "value": "S3",
+              "label": {
+                "en": "S3 Buffer reference",
+                "fr": "S3 Ballon référence",
+                "de": "S3 Speicherreferenz",
+                "es": "S3 Acumulador referencia"
+              }
+            },
+            {
+              "value": "S4",
+              "label": {
+                "en": "S4 Heating buffer top",
+                "fr": "S4 Ballon chauffage haut",
+                "de": "S4 Heizungspuffer oben",
+                "es": "S4 Acumulador calefacción arriba"
+              }
+            },
+            {
+              "value": "S5",
+              "label": {
+                "en": "S5 Solar flow",
+                "fr": "S5 Départ solaire",
+                "de": "S5 Solarvorlauf",
+                "es": "S5 Impulsión solar"
+              }
+            },
+            {
+              "value": "S6",
+              "label": {
+                "en": "S6 Solar return",
+                "fr": "S6 Retour solaire",
+                "de": "S6 Solarrücklauf",
+                "es": "S6 Retorno solar"
+              }
+            },
+            {
+              "value": "S8",
+              "label": {
+                "en": "S8 Collector",
+                "fr": "S8 Capteur solaire",
+                "de": "S8 Kollektor",
+                "es": "S8 Colector solar"
+              }
+            },
+            {
+              "value": "S9",
+              "label": {
+                "en": "S9 Heating buffer bottom",
+                "fr": "S9 Ballon chauffage bas",
+                "de": "S9 Heizungspuffer unten",
+                "es": "S9 Acumulador calefacción abajo"
+              }
+            },
+            {
+              "value": "S10",
+              "label": {
+                "en": "S10 Outdoor",
+                "fr": "S10 Extérieur",
+                "de": "S10 Außen",
+                "es": "S10 Exterior"
+              }
+            },
+            {
+              "value": "S11",
+              "label": {
+                "en": "S11 Circulation",
+                "fr": "S11 Bouclage",
+                "de": "S11 Zirkulation",
+                "es": "S11 Recirculación"
+              }
+            },
+            {
+              "value": "S12",
+              "label": {
+                "en": "S12 Flow circuit 1",
+                "fr": "S12 Départ circuit 1",
+                "de": "S12 Vorlauf Heizkreis 1",
+                "es": "S12 Impulsión circuito 1"
+              }
+            },
+            {
+              "value": "S13",
+              "label": {
+                "en": "S13 Flow circuit 2",
+                "fr": "S13 Départ circuit 2",
+                "de": "S13 Vorlauf Heizkreis 2",
+                "es": "S13 Impulsión circuito 2"
+              }
+            },
+            {
+              "value": "S14",
+              "label": {
+                "en": "S14 Boiler",
+                "fr": "S14 Chaudière",
+                "de": "S14 Kessel",
+                "es": "S14 Caldera"
+              }
+            },
+            {
+              "value": "S15",
+              "label": {
+                "en": "S15 Sensor",
+                "fr": "S15 Sonde",
+                "de": "S15 Fühler",
+                "es": "S15 Sonda"
+              }
+            },
+            {
+              "value": "S16",
+              "label": {
+                "en": "S16 Sensor",
+                "fr": "S16 Sonde",
+                "de": "S16 Fühler",
+                "es": "S16 Sonda"
+              }
+            },
+            {
+              "value": "RF1",
+              "label": {
+                "en": "RF1 Room circuit 1",
+                "fr": "RF1 Ambiance circuit 1",
+                "de": "RF1 Raum Heizkreis 1",
+                "es": "RF1 Ambiente circuito 1"
+              }
+            },
+            {
+              "value": "RF2",
+              "label": {
+                "en": "RF2 Room circuit 2",
+                "fr": "RF2 Ambiance circuit 2",
+                "de": "RF2 Raum Heizkreis 2",
+                "es": "RF2 Ambiente circuito 2"
+              }
+            },
+            {
+              "value": "RF3",
+              "label": {
+                "en": "RF3 Room circuit 3",
+                "fr": "RF3 Ambiance circuit 3",
+                "de": "RF3 Raum Heizkreis 3",
+                "es": "RF3 Ambiente circuito 3"
+              }
+            },
+            {
+              "value": "S17",
+              "label": {
+                "en": "S17 Solar flow rate",
+                "fr": "S17 Débit solaire",
+                "de": "S17 Durchfluss Solar",
+                "es": "S17 Caudal solar"
+              }
+            },
+            {
+              "value": "S18",
+              "label": {
+                "en": "S18 Hot water flow rate",
+                "fr": "S18 Débit eau chaude",
+                "de": "S18 Durchfluss Warmwasser",
+                "es": "S18 Caudal agua caliente"
+              }
+            },
+            {
+              "value": "A1",
+              "label": {
+                "en": "A1 Solar pump",
+                "fr": "A1 Pompe solaire",
+                "de": "A1 Solarpumpe",
+                "es": "A1 Bomba solar"
+              }
+            },
+            {
+              "value": "A2",
+              "label": {
+                "en": "A2 Hot water pump",
+                "fr": "A2 Pompe eau chaude",
+                "de": "A2 Warmwasserpumpe",
+                "es": "A2 Bomba agua caliente"
+              }
+            },
+            {
+              "value": "A3",
+              "label": {
+                "en": "A3 Pump circuit 1",
+                "fr": "A3 Pompe circuit 1",
+                "de": "A3 Pumpe Heizkreis 1",
+                "es": "A3 Bomba circuito 1"
+              }
+            },
+            {
+              "value": "A4",
+              "label": {
+                "en": "A4 Pump circuit 2",
+                "fr": "A4 Pompe circuit 2",
+                "de": "A4 Pumpe Heizkreis 2",
+                "es": "A4 Bomba circuito 2"
+              }
+            },
+            {
+              "value": "A5",
+              "label": {
+                "en": "A5 Circulation pump",
+                "fr": "A5 Pompe de bouclage",
+                "de": "A5 Zirkulationspumpe",
+                "es": "A5 Bomba recirculación"
+              }
+            },
+            {
+              "value": "A6",
+              "label": {
+                "en": "A6 Output",
+                "fr": "A6 Sortie",
+                "de": "A6 Ausgang",
+                "es": "A6 Salida"
+              }
+            },
+            {
+              "value": "A7",
+              "label": {
+                "en": "A7 Output",
+                "fr": "A7 Sortie",
+                "de": "A7 Ausgang",
+                "es": "A7 Salida"
+              }
+            },
+            {
+              "value": "A8",
+              "label": {
+                "en": "A8 Mixer 1 opening",
+                "fr": "A8 Vanne 1 ouverture",
+                "de": "A8 Mischer 1 auf",
+                "es": "A8 Mezcladora 1 abriendo"
+              }
+            },
+            {
+              "value": "A9",
+              "label": {
+                "en": "A9 Mixer 1 closing",
+                "fr": "A9 Vanne 1 fermeture",
+                "de": "A9 Mischer 1 zu",
+                "es": "A9 Mezcladora 1 cerrando"
+              }
+            },
+            {
+              "value": "A10",
+              "label": {
+                "en": "A10 Mixer 2 opening",
+                "fr": "A10 Vanne 2 ouverture",
+                "de": "A10 Mischer 2 auf",
+                "es": "A10 Mezcladora 2 abriendo"
+              }
+            },
+            {
+              "value": "A11",
+              "label": {
+                "en": "A11 Mixer 2 closing",
+                "fr": "A11 Vanne 2 fermeture",
+                "de": "A11 Mischer 2 zu",
+                "es": "A11 Mezcladora 2 cerrando"
+              }
+            },
+            {
+              "value": "A12",
+              "label": {
+                "en": "A12 Burner",
+                "fr": "A12 Brûleur",
+                "de": "A12 Brenner",
+                "es": "A12 Quemador"
+              }
+            },
+            {
+              "value": "A13",
+              "label": {
+                "en": "A13 Output",
+                "fr": "A13 Sortie",
+                "de": "A13 Ausgang",
+                "es": "A13 Salida"
+              }
+            },
+            {
+              "value": "A14",
+              "label": {
+                "en": "A14 Output",
+                "fr": "A14 Sortie",
+                "de": "A14 Ausgang",
+                "es": "A14 Salida"
+              }
+            },
+            {
+              "value": "Z1",
+              "label": {
+                "en": "Z1 Burner hours",
+                "fr": "Z1 Heures brûleur",
+                "de": "Z1 Brennerstunden",
+                "es": "Z1 Horas quemador"
+              }
+            },
+            {
+              "value": "Z2",
+              "label": {
+                "en": "Z2 Burner starts",
+                "fr": "Z2 Démarrages brûleur",
+                "de": "Z2 Brennerstarts",
+                "es": "Z2 Arranques quemador"
+              }
+            },
+            {
+              "value": "Z3",
+              "label": {
+                "en": "Z3 Stage 2 starts",
+                "fr": "Z3 Démarrages allure 2",
+                "de": "Z3 Starts Stufe 2",
+                "es": "Z3 Arranques etapa 2"
+              }
+            },
+            {
+              "value": "Z4",
+              "label": {
+                "en": "Z4 Solar pump hours",
+                "fr": "Z4 Heures pompe solaire",
+                "de": "Z4 Stunden Solarpumpe",
+                "es": "Z4 Horas bomba solar"
+              }
+            },
+            {
+              "value": "SE",
+              "label": {
+                "en": "SE Solar yield",
+                "fr": "SE Production solaire",
+                "de": "SE Solarertrag",
+                "es": "SE Producción solar"
+              }
+            },
+            {
+              "value": "SL",
+              "label": {
+                "en": "SL Solar power",
+                "fr": "SL Puissance solaire",
+                "de": "SL Solarleistung",
+                "es": "SL Potencia solar"
+              }
+            }
+          ],
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "value",
+          "type": "number",
+          "label": {
+            "en": "Value",
+            "fr": "Valeur",
+            "de": "Wert",
+            "es": "Valor"
+          }
+        },
+        {
+          "key": "unit",
+          "type": "string",
+          "label": {
+            "en": "Unit",
+            "fr": "Unité",
+            "de": "Einheit",
+            "es": "Unidad"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "regulation",
+      "label": {
+        "en": "Solvis regulation",
+        "fr": "Régulation Solvis",
+        "de": "Solvis-Regelung",
+        "es": "Regulación Solvis"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Buffer, hot water, outdoor and flow temperatures, burner and solar of a Solvis.",
+        "fr": "Températures ballon, eau chaude, extérieur et départ, brûleur et solaire d’un Solvis.",
+        "de": "Speicher-, Warmwasser-, Außen- und Vorlauftemperatur, Brenner und Solar einer Solvis.",
+        "es": "Temperaturas de acumulador, agua caliente, exterior e impulsión, quemador y solar."
+      },
+      "icon": "thermometer",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Regulation",
+            "fr": "Régulation",
+            "de": "Regelung",
+            "es": "Regulación"
+          },
+          "required": true
+        },
+        {
+          "key": "show_details",
+          "type": "boolean",
+          "label": {
+            "en": "Show the status list",
+            "fr": "Afficher la liste d’état",
+            "de": "Statusliste anzeigen",
+            "es": "Mostrar la lista de estado"
+          },
+          "description": {
+            "en": "Link, burner, solar pump, solar power and burner hours.",
+            "fr": "Liaison, brûleur, pompe solaire, puissance solaire et heures brûleur.",
+            "de": "Verbindung, Brenner, Solarpumpe, Solarleistung und Brennerstunden.",
+            "es": "Enlace, quemador, bomba solar, potencia solar y horas de quemador."
+          },
+          "default": true
+        }
+      ]
     }
   ]
 }
